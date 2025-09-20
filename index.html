@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --main:#6200EA;
+      --card-bg: rgba(0,0,0,0.75);
+      --w: 400px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:'El Messiri', sans-serif;
+      background: url("https://i.ibb.co/9mxHNTs3/a0442e4a27cd1ade407bee14ffec5039.jpg") no-repeat center center fixed;
+      background-size: cover;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:var(--main);
+    }
+    .wrap{width:var(--w);padding:18px;}
+    .card{background: var(--card-bg);border:2px solid var(--main);border-radius:14px;box-shadow:0 0 10px rgba(98,0,234,0.12);padding:14px;margin-bottom:16px;}
+    .card:hover{ box-shadow:0 0 14px rgba(98,0,234,0.18); }
+    .logo-row{display:flex;align-items:center;gap:12px;justify-content:center;flex-direction:column;}
+    .avatar{width:96px;height:96px;border-radius:50%;border:2px solid var(--main);object-fit:cover;box-shadow:0 0 8px rgba(98,0,234,0.18);}
+    .title{font-size:18px;font-weight:700;color:var(--main);text-shadow:0 0 4px rgba(98,0,234,0.18);margin-top:6px;}
+    form.login{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
+    .input{width:100%;padding:10px 12px;border-radius:10px;border:2px solid rgba(255,255,255,0.06);background: rgba(255,255,255,0.02);color: #fff;outline:none;font-size:14px;box-shadow: inset 0 -1px 0 rgba(255,255,255,0.02);}
+    .input::placeholder{ color: rgba(255,255,255,0.5); font-style:italic; }
+    .row{display:flex;justify-content:space-between;gap:8px;align-items:center;}
+    .btn{width:100%;padding:12px;border-radius:10px;border:none;background:var(--main);color:#fff;font-weight:700;cursor:pointer;box-shadow:0 0 8px rgba(98,0,234,0.18);}
+    .btn:disabled{ opacity:0.6; cursor:not-allowed; }
+    .hint{ font-size:12px;color:rgba(255,255,255,0.6); text-align:center; margin-top:6px; }
+    @media (max-width:420px){:root{ --w: 92vw; }}
+  </style>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card logo-row">
+      <img class="avatar" src="https://i.ibb.co/9mxHNTs3/a0442e4a27cd1ade407bee14ffec5039.jpg" alt="avatar">
+      <div class="title">GOD OF HACKER</div>
+      <div id="topHint" class="hint">Login to continue</div>
+    </div>
+
+    <div class="card">
+      <div id="loginSection">
+        <form id="loginForm" class="login" autocomplete="off" onsubmit="return false;">
+          <input id="username" class="input" type="text" placeholder="Username" />
+          <input id="password" class="input" type="password" placeholder="Password" />
+          <div class="row">
+            <label style="font-size:13px;color:rgba(255,255,255,0.7);"><input id="remember" type="checkbox" style="margin-right:6px"> Remember</label>
+            <button id="btnLogin" class="btn" type="submit" disabled>Login</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyAYjsPaRQXXZpCpiOgycVwIBWeTv9dkKLg",
+        authDomain: "ksmod-3a276.firebaseapp.com",
+        databaseURL: "https://ksmod-3a276-default-rtdb.firebaseio.com",
+        projectId: "ksmod-3a276",
+        storageBucket: "ksmod-3a276.firebasestorage.app",
+        messagingSenderId: "455185725552",
+    };
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    const btnLogin = document.getElementById('btnLogin');
+    const rememberChk = document.getElementById('remember');
+    const topHint = document.getElementById('topHint');
+
+    // If you previously saved 'remembered' user, prefill username
+    (function loadRemembered(){
+      try {
+        const rem = localStorage.getItem('remember_me');
+        if(rem){
+          const parsed = JSON.parse(rem);
+          if(parsed && parsed.username){
+            usernameInput.value = parsed.username;
+            rememberChk.checked = true;
+          }
+        }
+      } catch(e){ /* ignore */ }
+      updateLoginState();
+    })();
+
+    function updateLoginState(){ btnLogin.disabled = !(usernameInput.value.trim() && passwordInput.value.trim()); }
+    usernameInput.addEventListener('input', updateLoginState);
+    passwordInput.addEventListener('input', updateLoginState);
+
+    document.getElementById('loginForm').addEventListener('keydown', (e) => {
+      if(e.key === 'Enter'){ e.preventDefault(); if(!btnLogin.disabled) btnLogin.click(); }
+    });
+
+    btnLogin.addEventListener('click', () => {
+      const user = usernameInput.value.trim(), pass = passwordInput.value.trim();
+      if(!user || !pass){ alert('Enter username and password'); return; }
+      btnLogin.textContent = 'Logging in...'; btnLogin.disabled = true;
+
+      database.ref('users/' + user).once('value').then((snapshot) => {
+        if (snapshot.exists() && snapshot.val().password === pass) {
+          // Save remember preference
+          try {
+            if(rememberChk.checked){
+              localStorage.setItem('remember_me', JSON.stringify({ username: user }));
+            } else {
+              localStorage.removeItem('remember_me');
+            }
+          } catch(e){ /* ignore storage errors */ }
+
+          // Redirect to game.html after successful login
+          // Make sure you have game.html in same folder or adjust the path
+          window.location.href = 'game.html';
+        } else {
+          alert('Invalid username or password.');
+          btnLogin.textContent = 'Login'; updateLoginState();
+        }
+      }).catch((error) => {
+        console.error("Firebase login error:", error);
+        alert('An error occurred during login.');
+        btnLogin.textContent = 'Login'; updateLoginState();
+      });
+    });
+  </script>
+</body>
+</html>
